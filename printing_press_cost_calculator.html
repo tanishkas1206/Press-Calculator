@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PressCalc Pro — Commercial Printing Press Estimator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        ink: {
+                            950: '#0B1120',
+                            900: '#0F172A',
+                            800: '#1E293B',
+                            700: '#334155',
+                        },
+                        cmyk: {
+                            cyan: '#00AEEF',
+                            magenta: '#EC008C',
+                            yellow: '#FFF200',
+                            black: '#231F20'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Tabular numbers for crisp financial alignment */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Subtle CMYK registration marks and print aesthetics */
+        .cmyk-bar {
+            background: linear-gradient(90deg, #00AEEF 0%, #00AEEF 25%, #EC008C 25%, #EC008C 50%, #FACC15 50%, #FACC15 75%, #0F172A 75%, #0F172A 100%);
+        }
+
+        /* Custom clean scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+
+        /* Print stylesheet for clean PDF / Paper Quote output */
+        @media print {
+            body {
+                background: white !important;
+                color: #0f172a !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-container {
+                display: block !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .quote-card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                position: static !important;
+                width: 100% !important;
+            }
+            .print-specs-summary {
+                display: grid !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100/80 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Top CMYK Registration Accent Strip -->
+    <div class="h-1.5 w-full cmyk-bar"></div>
+
+    <!-- Header Navigation -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <!-- Custom SVG Print Registration Target Icon -->
+                <div class="w-10 h-10 rounded-xl bg-ink-900 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="7" class="text-cmyk-cyan" stroke="currentColor"/>
+                        <circle cx="12" cy="12" r="3" class="text-cmyk-magenta" stroke="currentColor"/>
+                        <line x1="12" y1="2" x2="12" y2="22" stroke="currentColor"/>
+                        <line x1="2" y1="12" x2="22" y2="12" stroke="currentColor"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-ink-900">PressCalc <span class="text-sky-600">Pro</span></h1>
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">Print Estimator</span>
+                    </div>
+                    <p class="text-xs text-slate-500 hidden sm:block">Offset &amp; Digital Commercial Print Costing Engine</p>
+                </div>
+            </div>
+
+            <!-- Currency & Quick Actions -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+                    <label for="currencySelect" class="text-xs font-semibold text-slate-500 mr-2 hidden sm:inline">Currency:</label>
+                    <select id="currencySelect" class="bg-transparent text-sm font-bold text-ink-900 focus:outline-none cursor-pointer">
+                        <option value="INR" selected>₹ INR</option>
+                        <option value="USD">$ USD</option>
+                        <option value="EUR">€ EUR</option>
+                        <option value="GBP">£ GBP</option>
+                    </select>
+                </div>
+
+                <button id="resetBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 hover:text-ink-900 transition-colors shadow-2xs" title="Reset all inputs to default presets">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span class="hidden sm:inline">Reset Defaults</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 print-container">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+            <!-- LEFT COLUMN: Configuration & Cost Inputs (7 cols on lg) -->
+            <div class="lg:col-span-7 space-y-6 no-print">
+
+                <!-- SECTION 1: Job & Paper Specifications -->
+                <section class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-sky-500/15 text-sky-700 font-bold text-xs flex items-center justify-center">1</span>
+                            <h2 class="font-bold text-ink-900 text-base">Job &amp; Paper Specifications</h2>
+                        </div>
+                        <span id="upsBadge" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200">
+                            Imposition: 4-Up / Parent Sheet
+                        </span>
+                    </div>
+
+                    <div class="p-5 space-y-5">
+                        <!-- Job Title / Reference -->
+                        <div>
+                            <label for="jobName" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Job Name / Client Reference (Optional)</label>
+                            <input type="text" id="jobName" placeholder="e.g., Q4 Corporate Brochure — Apex Logistics" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-ink-900 placeholder:text-slate-400 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 outline-none transition">
+                        </div>
+
+                        <!-- Print Quantity + Quick Presets -->
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <label for="quantity" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Print Quantity (Copies)</label>
+                                <div class="flex flex-wrap gap-1.5" id="qtyPresets">
+                                    <button type="button" data-qty="500" class="qty-preset px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-ink-900 hover:text-white transition">500</button>
+                                    <button type="button" data-qty="1000" class="qty-preset px-2.5 py-1 rounded-lg text-xs font-semibold bg-ink-900 text-white transition">1,000</button>
+                                    <button type="button" data-qty="2500" class="qty-preset px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-ink-900 hover:text-white transition">2,500</button>
+                                    <button type="button" data-qty="5000" class="qty-preset px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-ink-900 hover:text-white transition">5,000</button>
+                                    <button type="button" data-qty="10000" class="qty-preset px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-ink-900 hover:text-white transition">10,000</button>
+                                </div>
+                            </div>
+                            <input type="number" id="quantity" value="1000" min="1" step="1" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-bold tabular-nums text-ink-900 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 outline-none transition">
+                        </div>
+
+                        <!-- Paper Size & Pages per Copy -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="paperSize" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Finished Size / Format</label>
+                                <select id="paperSize" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-ink-900 bg-white focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 outline-none transition">
+                                    <option value="A4" selected>A4 (210 × 297 mm)</option>
+                                    <option value="A5">A5 (148 × 210 mm)</option>
+                                    <option value="A3">A3 (297 × 420 mm)</option>
+                                    <option value="Letter">US Letter (8.5 × 11 in)</option>
+                                    <option value="BusinessCard">Business Card (90 × 54 mm)</option>
+                                    <option value="Custom">Custom Dimensions (mm)</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="pagesPerCopy" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Pages per Copy</label>
+                                <div class="relative">
+                                    <input type="number" id="pagesPerCopy" value="4" min="1" max="500" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold tabular-nums text-ink-900 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 outline-none transition">
+                                    <span class="absolute right-3.5 top-2.5 text-xs text-slate-400 font-medium">pages</span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-1">Use 1 for single flyer/card; 2 for front-back sheet; 4+ for booklets.</p>
+                            </div>
+                        </div>
+
+                        <!-- Custom Dimensions Panel (Hidden unless Custom selected) -->
+                        <div id="customDimensionsBox" class="hidden bg-slate-50 p-3.5 rounded-xl border border-slate-200 grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="customWidth" class="block text-xs font-semibold text-slate-600 mb-1">Width (mm)</label>
+                                <input type="number" id="customWidth" value="210" min="10" max="1500" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm tabular-nums bg-white">
+                            </div>
+                            <div>
+                                <label for="customHeight" class="block text-xs font-semibold text-slate-600 mb-1">Height (mm)</label>
+                                <input type="number" id="customHeight" value="297" min="10" max="1500" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm tabular-nums bg-white">
+                            </div>
+                        </div>
+
+                        <!-- Paper Stock / GSM + Editable Sheet Rate + Wastage -->
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-1">
+                            <div class="sm:col-span-5">
+                                <label for="paperType" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Paper Stock / GSM</label>
+                                <select id="paperType" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium text-ink-900 bg-white focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 outline-none transition">
+                                    <option value="80_offset">80 GSM Uncoated Offset</option>
+                                    <option value="100_bond">100 GSM Executive Bond</option>
+                                    <option value="130_art" selected>130 GSM Gloss/Matte Art</option>
+                                    <option value="170_art">170 GSM Coated Art Paper</option>
+                                    <option value="250_card">250 GSM Art Card</option>
+                                    <option value="300_card">300 GSM Heavy Art Card</option>
+                                </select>
+                            </div>
+
+                            <div class="sm:col-span-4">
+                                <label for="paperSheetRate" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Parent Sheet Rate (<span class="curr-symbol">₹</span>)</label>
+                                <input type="number" id="paperSheetRate" value="6.50" min="0" step="0.05" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold tabular-nums text-ink-900 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 outline-none transition">
+                                <p class="text-[11px] text-slate-400 mt-1">Full press sheet (e.g., 18×23")</p>
+                            </div>
+
+                            <div class="sm:col-span-3">
+                                <label for="wastagePct" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Wastage (%)</label>
+                                <input type="number" id="wastagePct" value="5" min="0" max="50" step="0.5" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold tabular-nums text-ink-900 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 outline-none transition">
+                                <p class="text-[11px] text-slate-400 mt-1">Make-ready &amp; trim</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 2: Printing & Pre-Press Setup -->
+                <section class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-pink-500/15 text-pink-700 font-bold text-xs flex items-center justify-center">2</span>
+                            <h2 class="font-bold text-ink-900 text-base">Printing &amp; Pre-Press Setup</h2>
+                        </div>
+                        <span id="pressModeHint" class="text-xs font-medium text-slate-500">CTP Plates + Impression Run</span>
+                    </div>
+
+                    <div class="p-5 space-y-5">
+                        <!-- Print Mode Selector Cards -->
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Press Technology</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="printMode" value="offset" class="peer sr-only" checked>
+                                    <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-ink-900 peer-checked:bg-slate-50/90 hover:border-slate-300 transition flex items-start gap-3">
+                                        <div class="w-4 h-4 mt-0.5 rounded-full border-2 border-slate-400 peer-checked:border-ink-900 flex items-center justify-center shrink-0">
+                                            <div class="w-2 h-2 rounded-full bg-ink-900"></div>
+                                        </div>
+                                        <div>
+                                            <div class="font-bold text-sm text-ink-900">Offset Lithography</div>
+                                            <div class="text-xs text-slate-500 mt-0.5">Ideal for medium/high runs. Uses CTP plates + per-1,000 impression rates.</div>
+                                        </div>
+                                    </div>
+                                </label>
+
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="printMode" value="digital" class="peer sr-only">
+                                    <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-ink-900 peer-checked:bg-slate-50/90 hover:border-slate-300 transition flex items-start gap-3">
+                                        <div class="w-4 h-4 mt-0.5 rounded-full border-2 border-slate-400 peer-checked:border-ink-900 flex items-center justify-center shrink-0">
+                                            <div class="w-2 h-2 rounded-full bg-ink-900"></div>
+                                        </div>
+                                        <div>
+                                            <div class="font-bold text-sm text-ink-900">Digital Production Press</div>
+                                            <div class="text-xs text-slate-500 mt-0.5">Zero plates. Rapid short runs billed per sheet side (click charge).</div>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Color Configuration -->
+                        <div>
+                            <label for="colorConfig" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Ink &amp; Color Configuration</label>
+                            <select id="colorConfig" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-ink-900 bg-white focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 outline-none transition">
+                                <option value="1c_single">1-Color (Black / K) — Single-Sided</option>
+                                <option value="1c_double">1-Color (Black / K) — Double-Sided</option>
+                                <option value="2c_double">2-Color (Spot / Duotone) — Double-Sided</option>
+                                <option value="4c_single">4-Color (Full CMYK) — Single-Sided</option>
+                                <option value="4c_double" selected>4-Color (Full CMYK) — Double-Sided</option>
+                            </select>
+                        </div>
+
+                        <!-- Pre-Press & Impression / Click Editable Rates -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="prepressCost" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                                    <span id="prepressLabel">Pre-Press &amp; CTP Plate Setup</span> (<span class="curr-symbol">₹</span>)
+                                </label>
+                                <input type="number" id="prepressCost" value="2400" min="0" step="10" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold tabular-nums text-ink-900 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 outline-none transition">
+                                <p id="prepressSubtext" class="text-[11px] text-slate-400 mt-1">Auto-scaled by plates &amp; signatures (editable)</p>
+                            </div>
+
+                            <div>
+                                <label for="impressionRate" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                                    <span id="impressionLabel">Impression Rate / 1,000 Runs</span> (<span class="curr-symbol">₹</span>)
+                                </label>
+                                <input type="number" id="impressionRate" value="450" min="0" step="0.5" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold tabular-nums text-ink-900 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 outline-none transition">
+                                <p id="impressionSubtext" class="text-[11px] text-slate-400 mt-1">Press run cost per 1,000 sheet passes</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 3: Finishing & Binding Options -->
+                <section class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-800 font-bold text-xs flex items-center justify-center">3</span>
+                            <h2 class="font-bold text-ink-900 text-base">Post-Press Finishing &amp; Binding</h2>
+                        </div>
+                        <span class="text-xs text-slate-500">Editable unit &amp; setup rates</span>
+                    </div>
+
+                    <div class="p-5 space-y-4">
+                        <!-- Lamination -->
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex-1">
+                                <label for="laminationType" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Surface Lamination (Outer/Cover Sheets)</label>
+                                <select id="laminationType" class="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium bg-white text-ink-900">
+                                    <option value="none">None</option>
+                                    <option value="matte" selected>Matte Thermal Lamination</option>
+                                    <option value="gloss">Gloss Thermal Lamination</option>
+                                </select>
+                            </div>
+                            <div class="w-full sm:w-36">
+                                <label for="laminationRate" class="block text-[11px] font-semibold text-slate-500 mb-1">Rate / Sheet (<span class="curr-symbol">₹</span>)</label>
+                                <input type="number" id="laminationRate" value="1.50" min="0" step="0.1" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold tabular-nums bg-white">
+                            </div>
+                        </div>
+
+                        <!-- Spot UV Coating -->
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <label class="flex items-start gap-3 cursor-pointer flex-1">
+                                <input type="checkbox" id="spotUvCheck" class="mt-1 w-4 h-4 rounded border-slate-300 text-ink-900 focus:ring-ink-900">
+                                <div>
+                                    <span class="font-bold text-sm text-ink-900 block">Spot UV / Raised Gloss Coating</span>
+                                    <span class="text-xs text-slate-500">High-gloss highlight varnish on covers or cards</span>
+                                </div>
+                            </label>
+                            <div class="w-full sm:w-36">
+                                <label for="spotUvRate" class="block text-[11px] font-semibold text-slate-500 mb-1">Rate / Copy (<span class="curr-symbol">₹</span>)</label>
+                                <input type="number" id="spotUvRate" value="2.20" min="0" step="0.1" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold tabular-nums bg-white">
+                            </div>
+                        </div>
+
+                        <!-- Cutting & Trimming -->
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <label class="flex items-start gap-3 cursor-pointer flex-1">
+                                <input type="checkbox" id="cuttingCheck" checked class="mt-1 w-4 h-4 rounded border-slate-300 text-ink-900 focus:ring-ink-900">
+                                <div>
+                                    <span class="font-bold text-sm text-ink-900 block">Guillotine Cutting &amp; 3-Knife Trimming</span>
+                                    <span class="text-xs text-slate-500">Precision bleed trim to final finished dimensions</span>
+                                </div>
+                            </label>
+                            <div class="w-full sm:w-36">
+                                <label for="cuttingRate" class="block text-[11px] font-semibold text-slate-500 mb-1">Flat Batch Fee (<span class="curr-symbol">₹</span>)</label>
+                                <input type="number" id="cuttingRate" value="350" min="0" step="10" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold tabular-nums bg-white">
+                            </div>
+                        </div>
+
+                        <!-- Folding / Creasing -->
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <label class="flex items-start gap-3 cursor-pointer flex-1">
+                                <input type="checkbox" id="foldingCheck" checked class="mt-1 w-4 h-4 rounded border-slate-300 text-ink-900 focus:ring-ink-900">
+                                <div>
+                                    <span class="font-bold text-sm text-ink-900 block">Machine Folding / Matrix Creasing</span>
+                                    <span class="text-xs text-slate-500">Prevents fiber cracking on heavy stocks &amp; folds</span>
+                                </div>
+                            </label>
+                            <div class="w-full sm:w-36">
+                                <label for="foldingRate" class="block text-[11px] font-semibold text-slate-500 mb-1">Rate / Copy (<span class="curr-symbol">₹</span>)</label>
+                                <input type="number" id="foldingRate" value="0.40" min="0" step="0.05" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold tabular-nums bg-white">
+                            </div>
+                        </div>
+
+                        <!-- Binding -->
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex-1">
+                                <label for="bindingType" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Binding Method</label>
+                                <select id="bindingType" class="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium bg-white text-ink-900">
+                                    <option value="none">None (Loose / Flat Sheets)</option>
+                                    <option value="saddle" selected>Saddle Stitch (2 Wire Staples)</option>
+                                    <option value="perfect">Perfect Binding (PUR / EVA Glue)</option>
+                                    <option value="spiral">Spiral / Twin-Wire Wiro</option>
+                                </select>
+                            </div>
+                            <div class="w-full sm:w-36">
+                                <label for="bindingRate" class="block text-[11px] font-semibold text-slate-500 mb-1">Rate / Copy (<span class="curr-symbol">₹</span>)</label>
+                                <input type="number" id="bindingRate" value="1.80" min="0" step="0.1" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold tabular-nums bg-white">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 4: Pricing, Overhead & Profit Margin -->
+                <section class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/60 flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-700 font-bold text-xs flex items-center justify-center">4</span>
+                        <h2 class="font-bold text-ink-900 text-base">Overheads, Margin &amp; Taxation</h2>
+                    </div>
+
+                    <div class="p-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="overheadPct" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Shop Overhead (%)</label>
+                            <input type="number" id="overheadPct" value="10" min="0" max="200" step="1" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold tabular-nums text-ink-900 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 outline-none">
+                            <p class="text-[11px] text-slate-400 mt-1">Power, ink, plates &amp; admin</p>
+                        </div>
+
+                        <div>
+                            <label for="marginPct" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Profit Margin (%)</label>
+                            <input type="number" id="marginPct" value="25" min="0" max="300" step="1" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold tabular-nums text-ink-900 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 outline-none">
+                            <p class="text-[11px] text-slate-400 mt-1">Net markup on cost</p>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="taxPct" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Tax / GST (%)</label>
+                                <label class="inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="taxToggle" checked class="w-3.5 h-3.5 rounded text-ink-900 focus:ring-0">
+                                    <span class="ml-1 text-[11px] font-semibold text-slate-600">Apply</span>
+                                </label>
+                            </div>
+                            <input type="number" id="taxPct" value="18" min="0" max="50" step="0.5" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold tabular-nums text-ink-900 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/15 outline-none">
+                            <p class="text-[11px] text-slate-400 mt-1">Standard print GST / VAT</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: Sticky Real-Time Quote Summary (5 cols on lg) -->
+            <div class="lg:col-span-5 lg:sticky lg:top-22 space-y-5">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-lg shadow-slate-200/50 overflow-hidden quote-card">
+                    
+                    <!-- Quote Header Banner -->
+                    <div class="bg-ink-900 text-white p-5 sm:p-6 relative overflow-hidden">
+                        <!-- Subtle decorative registration crosshair -->
+                        <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full border border-white/10 pointer-events-none"></div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="inline-block w-2 h-2 rounded-full bg-cmyk-cyan"></span>
+                                    <span class="text-xs font-semibold uppercase tracking-widest text-slate-300">Live Print Estimate</span>
+                                </div>
+                                <h3 id="displayJobTitle" class="text-lg font-bold text-white mt-1 truncate max-w-[260px] sm:max-w-xs">Untitled Print Job</h3>
+                                <p id="displayJobSubtitle" class="text-xs text-slate-400 mt-0.5">1,000 copies • A4 • 4 Pages • Offset CMYK</p>
+                            </div>
+                            <span id="quoteDateBadge" class="text-[11px] font-mono bg-white/10 text-slate-200 px-2.5 py-1 rounded-lg shrink-0"></span>
+                        </div>
+
+                        <!-- Grand Total & Unit Cost Highlight -->
+                        <div class="mt-5 pt-5 border-t border-white/15 grid grid-cols-2 gap-4 items-end">
+                            <div>
+                                <span class="text-xs text-slate-400 block">Grand Total Quote</span>
+                                <div id="grandTotalDisplay" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white tabular-nums mt-0.5">₹0.00</div>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs text-slate-400 block">Unit Cost / Copy</span>
+                                <div id="unitCostDisplay" class="text-lg sm:text-xl font-bold text-cmyk-cyan tabular-nums mt-0.5">₹0.00</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Print-Only Job Specification Grid -->
+                    <div class="hidden print-specs-summary grid-cols-2 gap-2 p-4 bg-slate-50 border-b border-slate-200 text-xs">
+                        <div><span class="text-slate-500">Quantity:</span> <strong id="printSpecQty">1,000</strong></div>
+                        <div><span class="text-slate-500">Format:</span> <strong id="printSpecFormat">A4 (4 Pages)</strong></div>
+                        <div><span class="text-slate-500">Stock:</span> <strong id="printSpecPaper">130 GSM Art</strong></div>
+                        <div><span class="text-slate-500">Press &amp; Ink:</span> <strong id="printSpecPress">Offset 4C</strong></div>
+                    </div>
+
+                    <!-- Visual Cost Distribution Bar -->
+                    <div class="px-5 pt-5 pb-3">
+                        <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
+                            <span>Cost Structure Breakdown</span>
+                            <span id="sheetCountSummary" class="font-mono text-slate-600">0 parent sheets</span>
+                        </div>
+                        <div class="h-3 w-full rounded-full bg-slate-100 overflow-hidden flex gap-0.5 p-0.5 border border-slate-200">
+                            <div id="barPaper" class="h-full bg-sky-500 rounded-l-full transition-all duration-300" style="width: 30%" title="Paper Stock"></div>
+                            <div id="barPrinting" class="h-full bg-pink-500 transition-all duration-300" style="width: 30%" title="Pre-Press & Printing"></div>
+                            <div id="barFinishing" class="h-full bg-amber-400 transition-all duration-300" style="width: 20%" title="Finishing & Binding"></div>
+                            <div id="barMargin" class="h-full bg-emerald-500 rounded-r-full transition-all duration-300" style="width: 20%" title="Overhead & Margin"></div>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1 mt-2 text-[11px] text-slate-500">
+                            <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500 shrink-0"></span><span class="truncate">Paper</span></div>
+                            <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-pink-500 shrink-0"></span><span class="truncate">Press</span></div>
+                            <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span><span class="truncate">Finish</span></div>
+                            <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><span class="truncate">Margin</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Detailed Line-Item Breakdown Table -->
+                    <div class="px-5 py-3 divide-y divide-slate-100 text-sm">
+                        <!-- Paper Cost -->
+                        <div class="py-2.5 flex items-start justify-between gap-4">
+                            <div>
+                                <div class="font-semibold text-ink-900">Paper Stock &amp; Spoilage</div>
+                                <div id="paperDetailNote" class="text-xs text-slate-500">500 net + 25 wastage = 525 sheets</div>
+                            </div>
+                            <div id="paperCostVal" class="font-bold tabular-nums text-ink-900 shrink-0">₹0.00</div>
+                        </div>
+
+                        <!-- Pre-Press & Plates -->
+                        <div class="py-2.5 flex items-start justify-between gap-4">
+                            <div>
+                                <div class="font-semibold text-ink-900">Pre-Press &amp; Plate Setup</div>
+                                <div id="prepressDetailNote" class="text-xs text-slate-500">CTP plates &amp; file imposition</div>
+                            </div>
+                            <div id="prepressCostVal" class="font-bold tabular-nums text-ink-900 shrink-0">₹0.00</div>
+                        </div>
+
+                        <!-- Printing / Impressions -->
+                        <div class="py-2.5 flex items-start justify-between gap-4">
+                            <div>
+                                <div class="font-semibold text-ink-900">Press Impressions / Runs</div>
+                                <div id="printingDetailNote" class="text-xs text-slate-500">1,050 sheet passes</div>
+                            </div>
+                            <div id="printingCostVal" class="font-bold tabular-nums text-ink-900 shrink-0">₹0.00</div>
+                        </div>
+
+                        <!-- Finishing & Binding -->
+                        <div class="py-2.5 flex items-start justify-between gap-4">
+                            <div>
+                                <div class="font-semibold text-ink-900">Finishing &amp; Binding</div>
+                                <div id="finishingDetailNote" class="text-xs text-slate-500">Matte Lam, Cut, Fold, Saddle</div>
+                            </div>
+                            <div id="finishingCostVal" class="font-bold tabular-nums text-ink-900 shrink-0">₹0.00</div>
+                        </div>
+
+                        <!-- Base Production Subtotal -->
+                        <div class="py-2.5 flex items-center justify-between gap-4 bg-slate-50/80 -mx-5 px-5">
+                            <span class="font-bold text-slate-700">Base Production Subtotal</span>
+                            <span id="subtotalCostVal" class="font-extrabold tabular-nums text-ink-900">₹0.00</span>
+                        </div>
+
+                        <!-- Shop Overhead -->
+                        <div class="py-2 flex items-center justify-between gap-4 text-slate-600">
+                            <span id="overheadLabel">Shop Overhead (10%)</span>
+                            <span id="overheadCostVal" class="font-semibold tabular-nums">₹0.00</span>
+                        </div>
+
+                        <!-- Profit Margin -->
+                        <div class="py-2 flex items-center justify-between gap-4 text-emerald-700">
+                            <span id="marginLabel" class="font-medium">Profit Margin (25%)</span>
+                            <span id="marginCostVal" class="font-bold tabular-nums">₹0.00</span>
+                        </div>
+
+                        <!-- Pre-Tax Quote -->
+                        <div class="py-2.5 flex items-center justify-between gap-4 font-semibold text-slate-800">
+                            <span>Net Quote (Excl. Tax)</span>
+                            <span id="preTaxTotalVal" class="tabular-nums">₹0.00</span>
+                        </div>
+
+                        <!-- Tax / GST -->
+                        <div id="taxRow" class="py-2 flex items-center justify-between gap-4 text-slate-600">
+                            <span id="taxLabel">GST / Tax (18%)</span>
+                            <span id="taxCostVal" class="font-semibold tabular-nums">₹0.00</span>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="p-5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row gap-3 no-print">
+                        <button id="copyQuoteBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-ink-900 hover:bg-ink-800 text-white font-semibold text-sm shadow-sm transition active:scale-[0.99]">
+                            <svg class="w-4 h-4 text-cmyk-cyan" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                            </svg>
+                            <span>Copy Quote Summary</span>
+                        </button>
+
+                        <button id="printQuoteBtn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white hover:bg-slate-100 text-ink-900 border border-slate-300 font-semibold text-sm transition active:scale-[0.99]">
+                            <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                            </svg>
+                            <span>Print / Save PDF</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Helpful Press Imposition Note -->
+                <div class="bg-sky-50/70 border border-sky-200/80 rounded-2xl p-4 text-xs text-sky-900 flex items-start gap-3 no-print">
+                    <svg class="w-5 h-5 text-sky-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <p class="leading-relaxed">
+                        <strong>Press Calculation Logic:</strong> Parent press sheets (standard 18×23" / SRA2 equivalent) are computed automatically using finished size imposition ("ups") and double-sided leaf pairing, plus your spoilage allowance.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-ink-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2.5 text-sm font-medium no-print">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        <span id="toastMessage">Quote copied to clipboard!</span>
+    </div>
+
+    <script>
+        /**
+         * PressCalc Pro — Commercial Printing Press Costing Engine
+         * Handles currency presets, paper imposition ("ups"), offset vs digital logic,
+         * finishing unit/batch costs, overhead/margin/tax math, and clipboard/print exports.
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // Currency configuration with realistic industry default rates
+            const CURRENCY_CONFIG = {
+                INR: {
+                    symbol: '₹',
+                    locale: 'en-IN',
+                    paperRates: {
+                        '80_offset': 3.80,
+                        '100_bond': 5.20,
+                        '130_art': 6.50,
+                        '170_art': 8.40,
+                        '250_card': 12.00,
+                        '300_card': 14.50
+                    },
+                    offsetPlateBase: 2400,
+                    offsetImpressionPer1k: 450,
+                    digitalSetupBase: 250,
+                    digitalClickRate: 4.50,
+                    laminationPerSheet: 1.50,
+                    spotUvPerCopy: 2.20,
+                    cuttingFlat: 350,
+                    foldingPerCopy: 0.40,
+                    bindingRates: { none: 0, saddle: 1.80, perfect: 6.50, spiral: 9.00 }
+                },
+                USD: {
+                    symbol: '$',
+                    locale: 'en-US',
+                    paperRates: {
+                        '80_offset': 0.08,
+                        '100_bond': 0.11,
+                        '130_art': 0.14,
+                        '170_art': 0.18,
+                        '250_card': 0.26,
+                        '300_card': 0.32
+                    },
+                    offsetPlateBase: 120,
+                    offsetImpressionPer1k: 28,
+                    digitalSetupBase: 15,
+                    digitalClickRate: 0.12,
+                    laminationPerSheet: 0.06,
+                    spotUvPerCopy: 0.09,
+                    cuttingFlat: 25,
+                    foldingPerCopy: 0.02,
+                    bindingRates: { none: 0, saddle: 0.12, perfect: 0.45, spiral: 0.65 }
+                },
+                EUR: {
+                    symbol: '€',
+                    locale: 'de-DE',
+                    paperRates: {
+                        '80_offset': 0.07,
+                        '100_bond': 0.10,
+                        '130_art': 0.13,
+                        '170_art': 0.17,
+                        '250_card': 0.24,
+                        '300_card': 0.30
+                    },
+                    offsetPlateBase: 110,
+                    offsetImpressionPer1k: 25,
+                    digitalSetupBase: 15,
+                    digitalClickRate: 0.11,
+                    laminationPerSheet: 0.05,
+                    spotUvPerCopy: 0.08,
+                    cuttingFlat: 22,
+                    foldingPerCopy: 0.02,
+                    bindingRates: { none: 0, saddle: 0.11, perfect: 0.42, spiral: 0.60 }
+                },
+                GBP: {
+                    symbol: '£',
+                    locale: 'en-GB',
+                    paperRates: {
+                        '80_offset': 0.06,
+                        '100_bond': 0.09,
+                        '130_art': 0.11,
+                        '170_art': 0.15,
+                        '250_card': 0.21,
+                        '300_card': 0.26
+                    },
+                    offsetPlateBase: 95,
+                    offsetImpressionPer1k: 22,
+                    digitalSetupBase: 12,
+                    digitalClickRate: 0.09,
+                    laminationPerSheet: 0.04,
+                    spotUvPerCopy: 0.07,
+                    cuttingFlat: 20,
+                    foldingPerCopy: 0.015,
+                    bindingRates: { none: 0, saddle: 0.09, perfect: 0.35, spiral: 0.50 }
+                }
+            };
+
+            // Standard Parent Press Sheet dimensions in mm (approx 18 x 23 inches / 457 x 584 mm)
+            const PARENT_SHEET = { width: 457, height: 584 };
+
+            // Finished Size Dimensions in mm
+            const FORMAT_DIMENSIONS = {
+                A4: { w: 210, h: 297, label: 'A4' },
+                A5: { w: 148, h: 210, label: 'A5' },
+                A3: { w: 297, h: 420, label: 'A3' },
+                Letter: { w: 216, h: 279, label: 'US Letter' },
+                BusinessCard: { w: 90, h: 54, label: 'Business Card' }
+            };
+
+            // DOM Elements Cache
+            const els = {
+                currencySelect: document.getElementById('currencySelect'),
+                jobName: document.getElementById('jobName'),
+                quantity: document.getElementById('quantity'),
+                qtyPresets: document.querySelectorAll('.qty-preset'),
+                paperSize: document.getElementById('paperSize'),
+                customDimensionsBox: document.getElementById('customDimensionsBox'),
+                customWidth: document.getElementById('customWidth'),
+                customHeight: document.getElementById('customHeight'),
+                pagesPerCopy: document.getElementById('pagesPerCopy'),
+                paperType: document.getElementById('paperType'),
+                paperSheetRate: document.getElementById('paperSheetRate'),
+                wastagePct: document.getElementById('wastagePct'),
+                upsBadge: document.getElementById('upsBadge'),
+
+                printModeRadios: document.querySelectorAll('input[name="printMode"]'),
+                pressModeHint: document.getElementById('pressModeHint'),
+                colorConfig: document.getElementById('colorConfig'),
+                prepressLabel: document.getElementById('prepressLabel'),
+                prepressCost: document.getElementById('prepressCost'),
+                prepressSubtext: document.getElementById('prepressSubtext'),
+                impressionLabel: document.getElementById('impressionLabel'),
+                impressionRate: document.getElementById('impressionRate'),
+                impressionSubtext: document.getElementById('impressionSubtext'),
+
+                laminationType: document.getElementById('laminationType'),
+                laminationRate: document.getElementById('laminationRate'),
+                spotUvCheck: document.getElementById('spotUvCheck'),
+                spotUvRate: document.getElementById('spotUvRate'),
+                cuttingCheck: document.getElementById('cuttingCheck'),
+                cuttingRate: document.getElementById('cuttingRate'),
+                foldingCheck: document.getElementById('foldingCheck'),
+                foldingRate: document.getElementById('foldingRate'),
+                bindingType: document.getElementById('bindingType'),
+                bindingRate: document.getElementById('bindingRate'),
+
+                overheadPct: document.getElementById('overheadPct'),
+                marginPct: document.getElementById('marginPct'),
+                taxToggle: document.getElementById('taxToggle'),
+                taxPct: document.getElementById('taxPct'),
+
+                // Summary Outputs
+                displayJobTitle: document.getElementById('displayJobTitle'),
+                displayJobSubtitle: document.getElementById('displayJobSubtitle'),
+                quoteDateBadge: document.getElementById('quoteDateBadge'),
+                grandTotalDisplay: document.getElementById('grandTotalDisplay'),
+                unitCostDisplay: document.getElementById('unitCostDisplay'),
+                sheetCountSummary: document.getElementById('sheetCountSummary'),
+
+                barPaper: document.getElementById('barPaper'),
+                barPrinting: document.getElementById('barPrinting'),
+                barFinishing: document.getElementById('barFinishing'),
+                barMargin: document.getElementById('barMargin'),
+
+                paperDetailNote: document.getElementById('paperDetailNote'),
+                paperCostVal: document.getElementById('paperCostVal'),
+                prepressDetailNote: document.getElementById('prepressDetailNote'),
+                prepressCostVal: document.getElementById('prepressCostVal'),
+                printingDetailNote: document.getElementById('printingDetailNote'),
+                printingCostVal: document.getElementById('printingCostVal'),
+                finishingDetailNote: document.getElementById('finishingDetailNote'),
+                finishingCostVal: document.getElementById('finishingCostVal'),
+                subtotalCostVal: document.getElementById('subtotalCostVal'),
+                overheadLabel: document.getElementById('overheadLabel'),
+                overheadCostVal: document.getElementById('overheadCostVal'),
+                marginLabel: document.getElementById('marginLabel'),
+                marginCostVal: document.getElementById('marginCostVal'),
+                preTaxTotalVal: document.getElementById('preTaxTotalVal'),
+                taxRow: document.getElementById('taxRow'),
+                taxLabel: document.getElementById('taxLabel'),
+                taxCostVal: document.getElementById('taxCostVal'),
+
+                // Print-only specs
+                printSpecQty: document.getElementById('printSpecQty'),
+                printSpecFormat: document.getElementById('printSpecFormat'),
+                printSpecPaper: document.getElementById('printSpecPaper'),
+                printSpecPress: document.getElementById('printSpecPress'),
+
+                // Action Buttons
+                resetBtn: document.getElementById('resetBtn'),
+                copyQuoteBtn: document.getElementById('copyQuoteBtn'),
+                printQuoteBtn: document.getElementById('printQuoteBtn'),
+                toast: document.getElementById('toast'),
+                toastMessage: document.getElementById('toastMessage')
+            };
+
+            // Set today's date on quote badge
+            const today = new Date();
+            els.quoteDateBadge.textContent = today.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+            // Latest calculated state for clipboard summary
+            let latestCalculation = {};
+
+            /**
+             * Format numeric value according to selected currency
+             */
+            function formatMoney(amount) {
+                const currCode = els.currencySelect.value;
+                const cfg = CURRENCY_CONFIG[currCode];
+                const safeVal = isFinite(amount) ? amount : 0;
+                return new Intl.NumberFormat(cfg.locale, {
+                    style: 'currency',
+                    currency: currCode,
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).format(safeVal);
+            }
+
+            /**
+             * Calculate how many finished units ("ups") fit onto a standard parent press sheet
+             * Checks both portrait and landscape grain orientations
+             */
+            function calculateUpsPerParentSheet(widthMm, heightMm) {
+                const w = Math.max(10, Number(widthMm) || 210);
+                const h = Math.max(10, Number(heightMm) || 297);
+                // Add 6mm bleed/trim allowance per item
+                const itemW = w + 6;
+                const itemH = h + 6;
+
+                const fitNormal = Math.floor(PARENT_SHEET.width / itemW) * Math.floor(PARENT_SHEET.height / itemH);
+                const fitRotated = Math.floor(PARENT_SHEET.width / itemH) * Math.floor(PARENT_SHEET.height / itemW);
+
+                return Math.max(1, fitNormal, fitRotated);
+            }
+
+            /**
+             * Get active print mode ('offset' or 'digital')
+             */
+            function getPrintMode() {
+                const checked = document.querySelector('input[name="printMode"]:checked');
+                return checked ? checked.value : 'offset';
+            }
+
+            /**
+             * Update currency symbols across labels and populate default rates for chosen currency
+             */
+            function applyCurrencyDefaults(keepCustomStructure = false) {
+                const currCode = els.currencySelect.value;
+                const cfg = CURRENCY_CONFIG[currCode];
+
+                document.querySelectorAll('.curr-symbol').forEach(el => {
+                    el.textContent = cfg.symbol;
+                });
+
+                const selectedPaper = els.paperType.value;
+                els.paperSheetRate.value = cfg.paperRates[selectedPaper] ?? cfg.paperRates['130_art'];
+
+                updatePressModeRates();
+                els.laminationRate.value = cfg.laminationPerSheet;
+                els.spotUvRate.value = cfg.spotUvPerCopy;
+                els.cuttingRate.value = cfg.cuttingFlat;
+                els.foldingRate.value = cfg.foldingPerCopy;
+                els.bindingRate.value = cfg.bindingRates[els.bindingType.value] ?? 0;
+
+                if (!keepCustomStructure) {
+                    calculateAll();
+                }
+            }
+
+            /**
+             * Adjust Pre-Press and Impression/Click default labels & rates when Print Mode or Color changes
+             */
+            function updatePressModeRates() {
+                const currCode = els.currencySelect.value;
+                const cfg = CURRENCY_CONFIG[currCode];
+                const mode = getPrintMode();
+                const colorVal = els.colorConfig.value;
+
+                // Determine color multiplier for plates/clicks
+                const isDoubleSided = colorVal.includes('double');
+                const colorChannels = colorVal.startsWith('4c') ? 4 : (colorVal.startsWith('2c') ? 2 : 1);
+                const plateFactor = (colorChannels / 4) * (isDoubleSided ? 1.5 : 1);
+
+                if (mode === 'offset') {
+                    els.pressModeHint.textContent = 'CTP Plates + Impression Run';
+                    els.prepressLabel.textContent = 'Pre-Press & CTP Plate Setup';
+                    els.prepressSubtext.textContent = 'Includes plate making & imposition';
+                    els.impressionLabel.textContent = 'Impression Rate / 1,000 Runs';
+                    els.impressionSubtext.textContent = 'Press run cost per 1,000 sheet passes';
+
+                    els.prepressCost.value = (cfg.offsetPlateBase * Math.max(0.5, plateFactor)).toFixed(2);
+                    els.impressionRate.value = (cfg.offsetImpressionPer1k * (colorChannels === 4 ? 1 : 0.65)).toFixed(2);
+                } else {
+                    els.pressModeHint.textContent = 'Zero Plates + Per-Click Rate';
+                    els.prepressLabel.textContent = 'Digital File Rip & Setup Fee';
+                    els.prepressSubtext.textContent = 'Flat file check & calibration fee';
+                    els.impressionLabel.textContent = 'Click Rate / Sheet Side';
+                    els.impressionSubtext.textContent = 'Per printed side (front/back click)';
+
+                    els.prepressCost.value = cfg.digitalSetupBase.toFixed(2);
+                    const clickFactor = colorChannels === 1 ? 0.35 : 1;
+                    els.impressionRate.value = (cfg.digitalClickRate * clickFactor).toFixed(2);
+                }
+            }
+
+            /**
+             * Core Calculation Engine
+             */
+            function calculateAll() {
+                const qty = Math.max(1, parseInt(els.quantity.value, 10) || 1);
+                const pages = Math.max(1, parseInt(els.pagesPerCopy.value, 10) || 1);
+                const wastagePct = Math.max(0, parseFloat(els.wastagePct.value) || 0);
+                const paperRate = Math.max(0, parseFloat(els.paperSheetRate.value) || 0);
+
+                // Format & Imposition
+                const sizeKey = els.paperSize.value;
+                let dimW, dimH, sizeLabel;
+                if (sizeKey === 'Custom') {
+                    dimW = parseFloat(els.customWidth.value) || 210;
+                    dimH = parseFloat(els.customHeight.value) || 297;
+                    sizeLabel = `Custom (${dimW}×${dimH}mm)`;
+                } else {
+                    const fmt = FORMAT_DIMENSIONS[sizeKey];
+                    dimW = fmt.w;
+                    dimH = fmt.h;
+                    sizeLabel = fmt.label;
+                }
+
+                const ups = calculateUpsPerParentSheet(dimW, dimH);
+                els.upsBadge.textContent = `Imposition: ${ups}-Up / Parent Sheet`;
+
+                // Color & Sides logic
+                const colorVal = els.colorConfig.value;
+                const isDoubleSided = colorVal.includes('double');
+
+                // Leaves per copy: if multi-page or double-sided, 2 printed pages occupy 1 physical leaf
+                const leavesPerCopy = pages > 1 ? Math.ceil(pages / 2) : 1;
+                const totalFinishedLeaves = qty * leavesPerCopy;
+
+                // Net parent sheets required before spoilage
+                const netParentSheets = Math.ceil(totalFinishedLeaves / ups);
+                const wastageSheets = Math.ceil(netParentSheets * (wastagePct / 100));
+                const totalParentSheets = netParentSheets + wastageSheets;
+
+                // 1. Paper Cost
+                const paperCost = totalParentSheets * paperRate;
+
+                // 2. Pre-Press & Plates
+                const prepressCost = Math.max(0, parseFloat(els.prepressCost.value) || 0);
+
+                // 3. Printing / Impression Cost
+                const mode = getPrintMode();
+                const impressionRate = Math.max(0, parseFloat(els.impressionRate.value) || 0);
+                const sidesFactor = (pages > 1 || isDoubleSided) ? 2 : 1;
+                const totalSheetPasses = totalParentSheets * sidesFactor;
+
+                let printingCost = 0;
+                if (mode === 'offset') {
+                    // Billed per 1,000 sheet passes (minimum 1,000 impression block per form)
+                    const impressionUnits = Math.max(1, totalSheetPasses / 1000);
+                    printingCost = impressionUnits * impressionRate;
+                } else {
+                    // Digital: billed per sheet pass (click)
+                    printingCost = totalSheetPasses * impressionRate;
+                }
+
+                // 4. Finishing & Binding Costs
+                let finishingCost = 0;
+                const activeFinishes = [];
+
+                // Lamination (applied to cover sheets or single flyers)
+                const lamType = els.laminationType.value;
+                const lamRate = Math.max(0, parseFloat(els.laminationRate.value) || 0);
+                if (lamType !== 'none') {
+                    // If booklet (pages > 2), lamination applies to outer cover parent sheets; if flyer/card, all net sheets
+                    const coverLeaves = pages > 2 ? qty : totalFinishedLeaves;
+                    const lamSheets = Math.ceil(coverLeaves / ups);
+                    finishingCost += lamSheets * lamRate;
+                    activeFinishes.push(lamType === 'matte' ? 'Matte Lam' : 'Gloss Lam');
+                }
+
+                // Spot UV
+                if (els.spotUvCheck.checked) {
+                    const spotRate = Math.max(0, parseFloat(els.spotUvRate.value) || 0);
+                    finishingCost += qty * spotRate;
+                    activeFinishes.push('Spot UV');
+                }
+
+                // Cutting & Trimming
+                if (els.cuttingCheck.checked) {
+                    const cutFee = Math.max(0, parseFloat(els.cuttingRate.value) || 0);
+                    finishingCost += cutFee;
+                    activeFinishes.push('Trimming');
+                }
+
+                // Folding / Creasing
+                if (els.foldingCheck.checked) {
+                    const foldRate = Math.max(0, parseFloat(els.foldingRate.value) || 0);
+                    finishingCost += qty * foldRate;
+                    activeFinishes.push('Folding');
+                }
+
+                // Binding
+                const bindType = els.bindingType.value;
+                const bindRate = Math.max(0, parseFloat(els.bindingRate.value) || 0);
+                if (bindType !== 'none') {
+                    finishingCost += qty * bindRate;
+                    const bindNames = { saddle: 'Saddle Stitch', perfect: 'Perfect Bind', spiral: 'Spiral/Wiro' };
+                    activeFinishes.push(bindNames[bindType] || 'Binding');
+                }
+
+                // 5. Subtotals, Overhead, Margin & Tax
+                const baseSubtotal = paperCost + prepressCost + printingCost + finishingCost;
+
+                const overheadPct = Math.max(0, parseFloat(els.overheadPct.value) || 0);
+                const overheadCost = baseSubtotal * (overheadPct / 100);
+
+                const costWithOverhead = baseSubtotal + overheadCost;
+                const marginPct = Math.max(0, parseFloat(els.marginPct.value) || 0);
+                const marginCost = costWithOverhead * (marginPct / 100);
+
+                const preTaxTotal = costWithOverhead + marginCost;
+
+                const applyTax = els.taxToggle.checked;
+                const taxPct = applyTax ? Math.max(0, parseFloat(els.taxPct.value) || 0) : 0;
+                const taxCost = preTaxTotal * (taxPct / 100);
+
+                const grandTotal = preTaxTotal + taxCost;
+                const unitCost = grandTotal / qty;
+
+                // Update UI Text & Values
+                const jobTitleText = els.jobName.value.trim() || 'Untitled Print Job';
+                const modeLabel = mode === 'offset' ? 'Offset' : 'Digital';
+                const colorShort = els.colorConfig.options[els.colorConfig.selectedIndex].text.split('—')[0].trim();
+                const paperShort = els.paperType.options[els.paperType.selectedIndex].text;
+
+                els.displayJobTitle.textContent = jobTitleText;
+                els.displayJobSubtitle.textContent = `${qty.toLocaleString()} copies • ${sizeLabel} • ${pages}p • ${modeLabel} ${colorShort}`;
+
+                els.grandTotalDisplay.textContent = formatMoney(grandTotal);
+                els.unitCostDisplay.textContent = formatMoney(unitCost);
+                els.sheetCountSummary.textContent = `${totalParentSheets.toLocaleString()} parent sheets`;
+
+                els.paperDetailNote.textContent = `${netParentSheets.toLocaleString()} net + ${wastageSheets.toLocaleString()} wastage (${wastagePct}%) = ${totalParentSheets.toLocaleString()} sheets`;
+                els.paperCostVal.textContent = formatMoney(paperCost);
+
+                els.prepressDetailNote.textContent = mode === 'offset' ? 'CTP plates & imposition setup' : 'Digital RIP & press calibration';
+                els.prepressCostVal.textContent = formatMoney(prepressCost);
+
+                els.printingDetailNote.textContent = `${totalSheetPasses.toLocaleString()} sheet passes (${modeLabel})`;
+                els.printingCostVal.textContent = formatMoney(printingCost);
+
+                els.finishingDetailNote.textContent = activeFinishes.length > 0 ? activeFinishes.join(', ') : 'No post-press finishing selected';
+                els.finishingCostVal.textContent = formatMoney(finishingCost);
+
+                els.subtotalCostVal.textContent = formatMoney(baseSubtotal);
+
+                els.overheadLabel.textContent = `Shop Overhead (${overheadPct}%)`;
+                els.overheadCostVal.textContent = formatMoney(overheadCost);
+
+                els.marginLabel.textContent = `Profit Margin (${marginPct}%)`;
+                els.marginCostVal.textContent = formatMoney(marginCost);
+
+                els.preTaxTotalVal.textContent = formatMoney(preTaxTotal);
+
+                if (applyTax) {
+                    els.taxRow.classList.remove('opacity-40');
+                    els.taxLabel.textContent = `Tax / GST (${taxPct}%)`;
+                } else {
+                    els.taxRow.classList.add('opacity-40');
+                    els.taxLabel.textContent = `Tax / GST (Exempt)`;
+                }
+                els.taxCostVal.textContent = formatMoney(taxCost);
+
+                // Print-only summary fields
+                els.printSpecQty.textContent = `${qty.toLocaleString()} Copies`;
+                els.printSpecFormat.textContent = `${sizeLabel} (${pages} Pages)`;
+                els.printSpecPaper.textContent = paperShort;
+                els.printSpecPress.textContent = `${modeLabel} • ${colorShort}`;
+
+                // Update Visual Cost Distribution Bar
+                const barTotal = Math.max(0.01, preTaxTotal);
+                const pPaper = (paperCost / barTotal) * 100;
+                const pPress = ((prepressCost + printingCost) / barTotal) * 100;
+                const pFinish = (finishingCost / barTotal) * 100;
+                const pMargin = ((overheadCost + marginCost) / barTotal) * 100;
+
+                els.barPaper.style.width = `${pPaper.toFixed(1)}%`;
+                els.barPrinting.style.width = `${pPress.toFixed(1)}%`;
+                els.barFinishing.style.width = `${pFinish.toFixed(1)}%`;
+                els.barMargin.style.width = `${pMargin.toFixed(1)}%`;
+
+                // Store state for clipboard export
+                latestCalculation = {
+                    jobTitle: jobTitleText,
+                    date: els.quoteDateBadge.textContent,
+                    qty,
+                    sizeLabel,
+                    pages,
+                    paperShort,
+                    totalParentSheets,
+                    modeLabel,
+                    colorShort,
+                    activeFinishes: activeFinishes.length ? activeFinishes.join(', ') : 'None',
+                    paperCost,
+                    prepressCost,
+                    printingCost,
+                    finishingCost,
+                    baseSubtotal,
+                    overheadPct,
+                    overheadCost,
+                    marginPct,
+                    marginCost,
+                    preTaxTotal,
+                    applyTax,
+                    taxPct,
+                    taxCost,
+                    grandTotal,
+                    unitCost
+                };
+            }
+
+            /**
+             * Display non-blocking toast notification
+             */
+            let toastTimer = null;
+            function showToast(msg) {
+                els.toastMessage.textContent = msg;
+                els.toast.classList.remove('translate-y-20', 'opacity-0');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    els.toast.classList.add('translate-y-20', 'opacity-0');
+                }, 3000);
+            }
+
+            /**
+             * Copy formatted plain-text quote summary to clipboard using fallback-safe execCommand
+             */
+            function copyQuoteToClipboard() {
+                const c = latestCalculation;
+                const lines = [
+                    `=========================================`,
+                    `PRINTING ESTIMATE: ${c.jobTitle.toUpperCase()}`,
+                    `Date: ${c.date}`,
+                    `=========================================`,
+                    `Specifications:`,
+                    `• Quantity: ${c.qty.toLocaleString()} copies`,
+                    `• Format: ${c.sizeLabel} (${c.pages} pages/copy)`,
+                    `• Stock: ${c.paperShort} (${c.totalParentSheets.toLocaleString()} parent sheets incl. wastage)`,
+                    `• Press & Color: ${c.modeLabel} — ${c.colorShort}`,
+                    `• Finishing: ${c.activeFinishes}`,
+                    `-----------------------------------------`,
+                    `Cost Breakdown:`,
+                    `• Paper Stock:          ${formatMoney(c.paperCost)}`,
+                    `• Pre-Press & Plates:   ${formatMoney(c.prepressCost)}`,
+                    `• Press Impressions:    ${formatMoney(c.printingCost)}`,
+                    `• Finishing & Binding:  ${formatMoney(c.finishingCost)}`,
+                    `  Base Production Cost: ${formatMoney(c.baseSubtotal)}`,
+                    `• Overhead (${c.overheadPct}%):       ${formatMoney(c.overheadCost)}`,
+                    `• Profit Margin (${c.marginPct}%):  ${formatMoney(c.marginCost)}`,
+                    `  Net Quote (Pre-Tax):  ${formatMoney(c.preTaxTotal)}`,
+                    c.applyTax ? `• Tax / GST (${c.taxPct}%):      ${formatMoney(c.taxCost)}` : `• Tax / GST:            Exempt`,
+                    `=========================================`,
+                    `GRAND TOTAL QUOTE:      ${formatMoney(c.grandTotal)}`,
+                    `UNIT COST PER COPY:     ${formatMoney(c.unitCost)}`,
+                    `=========================================`
+                ];
+
+                const text = lines.join('\n');
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+
+                try {
+                    document.execCommand('copy');
+                    showToast('Formatted quote summary copied to clipboard!');
+                } catch (err) {
+                    showToast('Unable to copy automatically. Please use Print / Save PDF.');
+                } finally {
+                    document.body.removeChild(textarea);
+                }
+            }
+
+            /**
+             * Reset all inputs to clean commercial defaults
+             */
+            function resetDefaults() {
+                els.currencySelect.value = 'INR';
+                els.jobName.value = '';
+                els.quantity.value = 1000;
+                updatePresetButtonStyles(1000);
+                els.paperSize.value = 'A4';
+                els.customDimensionsBox.classList.add('hidden');
+                els.customWidth.value = 210;
+                els.customHeight.value = 297;
+                els.pagesPerCopy.value = 4;
+                els.paperType.value = '130_art';
+                els.wastagePct.value = 5;
+
+                document.querySelector('input[name="printMode"][value="offset"]').checked = true;
+                els.colorConfig.value = '4c_double';
+
+                els.laminationType.value = 'matte';
+                els.spotUvCheck.checked = false;
+                els.cuttingCheck.checked = true;
+                els.foldingCheck.checked = true;
+                els.bindingType.value = 'saddle';
+
+                els.overheadPct.value = 10;
+                els.marginPct.value = 25;
+                els.taxToggle.checked = true;
+                els.taxPct.value = 18;
+
+                applyCurrencyDefaults();
+                showToast('Calculator reset to default press settings.');
+            }
+
+            function updatePresetButtonStyles(activeQty) {
+                els.qtyPresets.forEach(btn => {
+                    const val = parseInt(btn.dataset.qty, 10);
+                    if (val === activeQty) {
+                        btn.classList.remove('bg-slate-100', 'text-slate-700');
+                        btn.classList.add('bg-ink-900', 'text-white');
+                    } else {
+                        btn.classList.remove('bg-ink-900', 'text-white');
+                        btn.classList.add('bg-slate-100', 'text-slate-700');
+                    }
+                });
+            }
+
+            // Event Listeners
+            els.currencySelect.addEventListener('change', () => applyCurrencyDefaults());
+
+            els.qtyPresets.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const qty = parseInt(btn.dataset.qty, 10);
+                    els.quantity.value = qty;
+                    updatePresetButtonStyles(qty);
+                    calculateAll();
+                });
+            });
+
+            els.quantity.addEventListener('input', () => {
+                updatePresetButtonStyles(parseInt(els.quantity.value, 10));
+                calculateAll();
+            });
+
+            els.paperSize.addEventListener('change', () => {
+                if (els.paperSize.value === 'Custom') {
+                    els.customDimensionsBox.classList.remove('hidden');
+                } else {
+                    els.customDimensionsBox.classList.add('hidden');
+                }
+                calculateAll();
+            });
+
+            els.paperType.addEventListener('change', () => {
+                const cfg = CURRENCY_CONFIG[els.currencySelect.value];
+                els.paperSheetRate.value = cfg.paperRates[els.paperType.value] ?? 6.50;
+                calculateAll();
+            });
+
+            els.printModeRadios.forEach(radio => {
+                radio.addEventListener('change', () => {
+                    updatePressModeRates();
+                    calculateAll();
+                });
+            });
+
+            els.colorConfig.addEventListener('change', () => {
+                updatePressModeRates();
+                calculateAll();
+            });
+
+            els.bindingType.addEventListener('change', () => {
+                const cfg = CURRENCY_CONFIG[els.currencySelect.value];
+                els.bindingRate.value = cfg.bindingRates[els.bindingType.value] ?? 0;
+                calculateAll();
+            });
+
+            // Bind live calculation to all remaining form controls
+            const liveInputs = [
+                els.jobName, els.customWidth, els.customHeight, els.pagesPerCopy,
+                els.paperSheetRate, els.wastagePct, els.prepressCost, els.impressionRate,
+                els.laminationType, els.laminationRate, els.spotUvCheck, els.spotUvRate,
+                els.cuttingCheck, els.cuttingRate, els.foldingCheck, els.foldingRate,
+                els.bindingRate, els.overheadPct, els.marginPct, els.taxToggle, els.taxPct
+            ];
+
+            liveInputs.forEach(input => {
+                input.addEventListener('input', calculateAll);
+                input.addEventListener('change', calculateAll);
+            });
+
+            els.resetBtn.addEventListener('click', resetDefaults);
+            els.copyQuoteBtn.addEventListener('click', copyQuoteToClipboard);
+            els.printQuoteBtn.addEventListener('click', () => window.print());
+
+            // Initial Calculation on Page Load
+            calculateAll();
+        });
+    </script>
+</body>
+</html>
